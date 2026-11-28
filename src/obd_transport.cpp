@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cctype>
 #include "board_jc3248w535.h"
+#include "vehicle_config.h"
 #include "elm327_parser.h"
 #include "simulator.h"
 
@@ -488,11 +489,11 @@ void ObdTransport::loop(TelemetryData& data) {
                 data.avgSpeedKmh = data.tripDistanceKm / (static_cast<float>(data.tripTimeSec) / 3600.0f);
             }
 
-            // Speed-Density fuel flow estimation for Fiat 1.6 E.torQ (1.598 L)
+            // Speed-Density fuel flow estimation using VehicleConfig displacement
             if (!std::isnan(data.mapKpa) && data.mapKpa > 10.0f) {
-                float iatK  = (!std::isnan(data.intakeTempC) ? data.intakeTempC : 30.0f) + 273.15f;
-                float imap  = (static_cast<float>(data.rpm) * data.mapKpa) / iatK;
-                float mafGs = (imap / 120.0f) * 0.85f * 1.598f * (28.97f / 8.314f);
+                float iatK   = (!std::isnan(data.intakeTempC) ? data.intakeTempC : 30.0f) + 273.15f;
+                float imap   = (static_cast<float>(data.rpm) * data.mapKpa) / iatK;
+                float mafGs  = (imap / 120.0f) * 0.85f * VehicleConfig::ENGINE_DISPLACEMENT_L * (28.97f / 8.314f);
                 float fuelLh = (mafGs / 14.2f) * 3600.0f / 745.0f;
                 data.tripFuelLiters += fuelLh * (static_cast<float>(dtMs) / 3600000.0f);
 
@@ -502,7 +503,7 @@ void ObdTransport::loop(TelemetryData& data) {
                     data.avgConsumptionKmL = std::fmin(30.0f, static_cast<float>(data.speedKmh) / fuelLh);
                 }
                 if (!std::isnan(data.avgConsumptionKmL)) {
-                    data.rangeKm = std::fmax(0.0f, (40.0f - data.tripFuelLiters) * data.avgConsumptionKmL);
+                    data.rangeKm = std::fmax(0.0f, (VehicleConfig::TANK_REF_L - data.tripFuelLiters) * data.avgConsumptionKmL);
                 }
             }
         }

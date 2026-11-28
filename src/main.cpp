@@ -35,7 +35,7 @@ void setup() {
         float progress = static_cast<float>(step) / 20.0f;
         const char* status = (step < 10)
             ? obd.getStatusText()
-            : "PERFIL: FIAT IDEA 1.6 E.TORQ";
+            : "PERFIL: VW UP! TAKE 1.0 MPI";
         ui.renderSplash(progress, status);
         delay(100);
     }

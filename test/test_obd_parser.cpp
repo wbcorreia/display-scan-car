@@ -60,10 +60,10 @@ int main() {
     assert(Elm327Parser::parseLine("41 15 88 FF", data)); // 136 * 0.005 = 0.68 V
     assert(approxEqual(data.o2PostV, 0.68f, 0.01f));
 
-    // 10. Dualogic gear estimation (Fiat Idea 1.6 E.torQ ratios)
-    // At 88 km/h in 4th gear (ratio 1.156, final 4.067, tire 1.932m):
-    // rpm = (88 * 1000 * 4.067 * 1.156) / (1.932 * 60) = ~3569 RPM
-    assert(Elm327Parser::estimateDualogicGear(3569, 88) == 4);
+    // 10. VW up! Take 1.0 MPI (MQ200) gear estimation
+    // At 80 km/h in 5th gear (ratio 0.776, final 4.813, tire 1.886m):
+    // rpm = (80 * 1000 * 4.813 * 0.776) / (1.886 * 60) = ~2640 RPM
+    assert(Elm327Parser::estimateDualogicGear(2640, 80) == 5);
     assert(Elm327Parser::estimateDualogicGear(820, 0) == 0);
 
     // 11. Mode 03 DTC decoding + Portuguese lookup (P0171, P0300, U0121, P0340)

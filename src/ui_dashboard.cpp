@@ -8,12 +8,11 @@
 #include <cstdio>
 #include <cstring>
 #include "board_jc3248w535.h"
-#include "vehicle_fiat_idea.h"
+#include "vehicle_config.h"
 #include "dtc_lookup.h"
-#include "fiat_logo.h"
-#include "bg_carbon.h"
+#include "vw_logo.h"
 #include "bg_carbon_pure.h"
-#include "bg_carbon_pure_italia.h"
+#include "bg_carbon_pure_alema.h"
 
 namespace {
     // Dark cockpit palette: pure black edges + subtle carbon/glow + elevated slate cards
@@ -161,7 +160,7 @@ bool DashboardUI::begin() {
 
     Preferences prefs;
     if (prefs.begin("ideadash", true)) {
-        _bgIdx = prefs.getUChar("bg", 0) % 3;
+        _bgIdx = prefs.getUChar("bg", 0) % 2;
         prefs.end();
     }
 
@@ -193,7 +192,7 @@ void DashboardUI::cycleBrightness() {
 }
 
 void DashboardUI::cycleBackground() {
-    _bgIdx = (_bgIdx + 1) % 3;
+    _bgIdx = (_bgIdx + 1) % 2;
     _bgToastUntil = millis() + 1500;
     Preferences prefs;
     if (prefs.begin("ideadash", false)) {
@@ -353,11 +352,9 @@ void DashboardUI::drawPureBlackGrid() {
         return;
     }
     if (_bgIdx == 0) {
-        std::memcpy(fb, BG_CARBON_BITMAP, sizeof(BG_CARBON_BITMAP));
-    } else if (_bgIdx == 1) {
-        std::memcpy(fb, BG_CARBON_PURE_BITMAP, sizeof(BG_CARBON_PURE_BITMAP));
+        std::memcpy(fb, BG_CARBON_PURE_ALEMA_BITMAP, sizeof(BG_CARBON_PURE_ALEMA_BITMAP));
     } else {
-        std::memcpy(fb, BG_CARBON_PURE_ITALIA_BITMAP, sizeof(BG_CARBON_PURE_ITALIA_BITMAP));
+        std::memcpy(fb, BG_CARBON_PURE_BITMAP, sizeof(BG_CARBON_PURE_BITMAP));
     }
 }
 
@@ -435,14 +432,14 @@ void DashboardUI::renderSplash(float progress01, const char* statusText) {
 
     const int cx = UI_WIDTH / 2;
 
-    // Real Fiat emblem bitmap (112x112 RGB565, black corners transparent)
+    // Real VW emblem bitmap (112x112 RGB565, black corners transparent)
     _canvas->draw16bitRGBBitmapWithTranColor(
-        cx - FIAT_LOGO_W / 2, 42,
-        const_cast<uint16_t*>(FIAT_LOGO_BITMAP),
-        0x0000, FIAT_LOGO_W, FIAT_LOGO_H
+        cx - VW_LOGO_W / 2, 42,
+        const_cast<uint16_t*>(VW_LOGO_BITMAP),
+        0x0000, VW_LOGO_W, VW_LOGO_H
     );
 
-    drawCenteredText("I D E A", cx, 186, u8g2_font_helvB18_tf, COL_SILVER);
+    drawCenteredText("UP! TAKE", cx, 186, u8g2_font_helvB18_tf, COL_SILVER);
 
     // Progress bar with grid texture
     constexpr int bx = 76;
@@ -506,13 +503,12 @@ void DashboardUI::render(const TelemetryData& data, ScreenId screen) {
         drawCardFrame(90, 8, 300, 26, col);
         drawCenteredText(msg, 240, 25, u8g2_font_helvB08_tf, COL_WHITE);
     } else if (millis() < _bgToastUntil) {
-        static const char* BG_LABELS[3] = {
-            "FUNDO: CARBONO + ITALIA",
-            "FUNDO: CARBONO PURO",
-            "FUNDO: CARBONO PURO + ITALIA"
+        static const char* BG_LABELS[2] = {
+            "FUNDO: CARBONO + ALEMANHA",
+            "FUNDO: CARBONO PURO"
         };
         drawCardFrame(115, 8, 250, 24, COL_CYAN);
-        drawCenteredText(BG_LABELS[_bgIdx], 240, 24, u8g2_font_helvB08_tf, COL_WHITE);
+        drawCenteredText(BG_LABELS[_bgIdx % 2], 240, 24, u8g2_font_helvB08_tf, COL_WHITE);
     } else if (millis() < _brightToastUntil) {
         static const char* LABELS[3] = {
             "BRILHO: 100% (DIA)",
@@ -639,51 +635,28 @@ void DashboardUI::drawSpeedReadout(int speedKmh) {
 }
 
 void DashboardUI::drawCenterColumn(const TelemetryData& data, bool tempAlert) {
-    // 1. Luz de Injecao (Check Engine / MIL) icon
+    // 1. Luz de Injecao (Check Engine / MIL) icon (centered at x=253)
     uint16_t milCol = (data.milOn || tempAlert) ? COL_AMBER : COL_TRACK_DIM;
-    _canvas->fillRect(212, 13, 10, 2, milCol);
-    _canvas->drawFastVLine(217, 15, 3, milCol);
-    _canvas->drawRoundRect(209, 18, 16, 10, 2, milCol);
-    _canvas->drawFastVLine(206, 20, 6, milCol);
-    _canvas->drawFastHLine(206, 23, 3, milCol);
-    _canvas->drawFastVLine(227, 19, 8, milCol);
-    _canvas->drawFastHLine(225, 23, 2, milCol);
+    _canvas->fillRect(247, 13, 10, 2, milCol);
+    _canvas->drawFastVLine(252, 15, 3, milCol);
+    _canvas->drawRoundRect(244, 18, 16, 10, 2, milCol);
+    _canvas->drawFastVLine(241, 20, 6, milCol);
+    _canvas->drawFastHLine(241, 23, 3, milCol);
+    _canvas->drawFastVLine(262, 19, 8, milCol);
+    _canvas->drawFastHLine(260, 23, 2, milCol);
 
     // 2. Indicador do Airbag icon (below Check Engine)
     uint16_t abCol = data.airbagOn ? COL_RED : COL_TRACK_DIM;
-    _canvas->fillCircle(213, 40, 3, abCol);
-    _canvas->fillCircle(222, 42, 4, abCol);
-    _canvas->drawLine(213, 44, 210, 52, abCol);
-    _canvas->drawLine(214, 44, 211, 52, abCol);
-    _canvas->drawLine(215, 44, 212, 52, abCol);
-    _canvas->drawLine(210, 52, 222, 52, abCol);
-    _canvas->drawLine(210, 53, 222, 53, abCol);
-    _canvas->drawLine(212, 45, 217, 51, COL_BG);
+    _canvas->fillCircle(248, 40, 3, abCol);
+    _canvas->fillCircle(257, 42, 4, abCol);
+    _canvas->drawLine(248, 44, 245, 52, abCol);
+    _canvas->drawLine(249, 44, 246, 52, abCol);
+    _canvas->drawLine(250, 44, 247, 52, abCol);
+    _canvas->drawLine(245, 52, 257, 52, abCol);
+    _canvas->drawLine(245, 53, 257, 53, abCol);
+    _canvas->drawLine(247, 45, 252, 51, COL_BG);
 
-    // 3. Dualogic selector (sem P: apenas R / N / D)
-    struct ModeItem { DualogicMode mode; const char* label; };
-    const ModeItem items[3] = {
-        { DualogicMode::MODE_R, "R" },
-        { DualogicMode::MODE_N, "N" },
-        { DualogicMode::MODE_D, "D" }
-    };
-    _canvas->setFont(u8g2_font_helvB12_tf);
-    for (int i = 0; i < 3; ++i) {
-        int mx = 256;
-        int my = 24 + i * 20;
-        bool active = (data.driveMode == items[i].mode) ||
-                      (items[i].mode == DualogicMode::MODE_D && data.driveMode == DualogicMode::MODE_M);
-        if (active) {
-            _canvas->drawRoundRect(mx - 5, my - 14, 20, 17, 3, COL_CYAN);
-            _canvas->setTextColor(COL_WHITE);
-        } else {
-            _canvas->setTextColor(COL_MUTED);
-        }
-        _canvas->setCursor(mx, my);
-        _canvas->print(items[i].label);
-    }
-
-    // 4. Compact Gear Box at bottom-center (aligned under selector)
+    // 3. Compact Gear Box at bottom-center (Manual 5-speed: N / 1..5, no Dualogic R/N/D)
     constexpr int gx = 232;
     constexpr int gy = 254;
     constexpr int gw = 42;
